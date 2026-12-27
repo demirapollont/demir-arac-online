@@ -14,7 +14,7 @@ const io = new Server(server, {
 
 const PORT = process.env.PORT || 3000;
 
-app.use(express.static("public"));
+app.use(express.static(__dirname));
 
 const players = new Map();
 
