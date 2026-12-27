@@ -102,10 +102,88 @@ button {
 #nitro { background:#075bd8; }
 #rotate { background:#444; }
 
+
+#garage {
+ display:flex;
+ position:fixed;
+ inset:0;
+ z-index:30;
+ align-items:center;
+ justify-content:center;
+ padding:20px;
+ background:radial-gradient(circle at top,#343434,#101010 70%);
+ overflow:auto;
+}
+.garage-panel {
+ width:min(560px,100%);
+ padding:24px;
+ border:1px solid #555;
+ border-radius:18px;
+ background:#202020;
+ box-shadow:0 12px 40px #0009;
+}
+.garage-panel h1 { margin:0 0 8px; color:#ff4545; }
+.garage-car {
+ width:190px;
+ height:100px;
+ margin:20px auto;
+ border-radius:24px 24px 34px 34px;
+ border:8px solid #111;
+ box-shadow:inset 0 0 0 4px #ffffff33,0 12px 20px #0008;
+ position:relative;
+}
+.garage-car:before {
+ content:"";
+ position:absolute;
+ width:85px;
+ height:42px;
+ left:44px;
+ top:-25px;
+ border-radius:16px 16px 5px 5px;
+ background:#222;
+ border:4px solid #111;
+}
+.color-options {
+ display:flex;
+ flex-wrap:wrap;
+ justify-content:center;
+ gap:10px;
+ margin:16px 0;
+}
+.color-choice {
+ width:42px;
+ height:42px;
+ border:3px solid white;
+ border-radius:50%;
+ padding:0;
+}
+#startButton { width:100%; margin-top:14px; font-weight:bold; background:#16833b; }
+#garageHint { color:#bbb; font-size:13px; }
+
 </style>
 </head>
 
 <body>
+
+
+<div id="garage">
+ <div class="garage-panel">
+  <h1>🏎️ DEMİR ARAÇ ONLINE</h1>
+  <h2>🚘 ARAÇ GARAJI</h2>
+  <p>Oyuna girmeden önce arabanın rengini seç.</p>
+  <div class="garage-car" id="garageCar"></div>
+  <div class="color-options" aria-label="Araba renkleri">
+   <button class="color-choice" style="background:#2277ff" aria-label="Mavi" onclick="selectCarColor('#2277ff')"></button>
+   <button class="color-choice" style="background:#e53935" aria-label="Kırmızı" onclick="selectCarColor('#e53935')"></button>
+   <button class="color-choice" style="background:#22a447" aria-label="Yeşil" onclick="selectCarColor('#22a447')"></button>
+   <button class="color-choice" style="background:#f5c400" aria-label="Sarı" onclick="selectCarColor('#f5c400')"></button>
+   <button class="color-choice" style="background:#eeeeee" aria-label="Beyaz" onclick="selectCarColor('#eeeeee')"></button>
+   <button class="color-choice" style="background:#9b59b6" aria-label="Mor" onclick="selectCarColor('#9b59b6')"></button>
+  </div>
+  <div id="garageHint">Seçtiğin renk bu tarayıcıda hatırlanır.</div>
+  <button id="startButton" onclick="startGame()">▶ OYUNA BAŞLA</button>
+ </div>
+</div>
 
 <div id="game">
 
@@ -176,6 +254,14 @@ let lastMove=0;
 let wasInIntersection=false;
 let fineTimer=null;
 let isLandscape=false;
+let selectedCarColor=localStorage.getItem("demirCarColor") || "#2277ff";
+
+window.selectCarColor=function(color){
+ selectedCarColor=color;
+ localStorage.setItem("demirCarColor",color);
+ const preview=document.getElementById("garageCar");
+ if(preview)preview.style.background=color;
+};
 
 const cars=new Map();
 const stationLocations=[];
@@ -508,7 +594,7 @@ function addPlayer(player){
  if(!player||cars.has(player.id))return;
 
  const car=makeCar(
-  player.id===socket.id?0x2277ff:0xff3333
+  player.id===socket.id?selectedCarColor:0xff3333
  );
 
  car.position.set(player.x,0,player.z);
@@ -758,6 +844,7 @@ window.rotateScreen=async function(){
 
 // İsimsiz giriş
 function startGame(){
+ document.getElementById("garage").style.display="none";
  document.getElementById("game").style.display="block";
 
  setupScene();
@@ -781,7 +868,7 @@ function startGame(){
  });
 }
 
-startGame();
+window.selectCarColor(selectedCarColor);
 
 // Çok oyunculu bağlantılar
 socket.on("playerJoined",player=>{
