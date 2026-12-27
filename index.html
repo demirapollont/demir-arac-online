@@ -843,7 +843,7 @@ window.rotateScreen=async function(){
 };
 
 // İsimsiz giriş
-function startGame(){
+window.startGame=function(){
  document.getElementById("garage").style.display="none";
  document.getElementById("game").style.display="block";
 
@@ -866,7 +866,7 @@ function startGame(){
   resizeGame();
   animate();
  });
-}
+};
 
 window.selectCarColor(selectedCarColor);
 
