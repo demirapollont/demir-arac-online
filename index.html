@@ -326,6 +326,7 @@ window.selectCarColor=function(color){
 
 const cars=new Map();
 const stationLocations=[];
+const bankLocations=[];
 const trafficLights=[];
 
 const keys={
@@ -410,9 +411,12 @@ window.withdrawMoney=function(amount){
 };
 window.tryOpenATM=function(){
  if(!myCar){openBank();return;}
- // Şehirdeki DEMİR BANK binasının önündeki ATM konumudur.
- if(Math.hypot(myCar.position.x-60,myCar.position.z-8)>20){
-  alert("ATM'yi kullanmak için şehir merkezindeki DEMİR BANK binasına git.");
+ // En yakın şube ATM'sine yaklaşınca banka hesabını aç.
+ const nearATM=bankLocations.some(atm=>
+  Math.hypot(myCar.position.x-atm.x,myCar.position.z-atm.z)<18
+ );
+ if(!nearATM){
+  alert("ATM kullanmak için yakındaki DEMİR BANK şubesine yaklaş.");
   return;
  }
  openBank();
@@ -717,80 +721,93 @@ function setupScene(){
   scene.add(station);
  }
 
- // DEMİR BANK: şehirde görünen özel 3D banka binası
- const bankX=60, bankZ=18;
- const bankBody=new THREE.Mesh(
-  new THREE.BoxGeometry(20,12,14),
-  new THREE.MeshStandardMaterial({color:0x18364b,roughness:.55})
- );
- bankBody.position.set(bankX,6,bankZ);
- scene.add(bankBody);
+ // Şehrin farklı mahallelerine DEMİR BANK şubeleri ve ATM'ler yerleştir.
+ const bankSignCanvas=document.createElement('canvas');
+ bankSignCanvas.width=512; bankSignCanvas.height=128;
+ const bankSignCtx=bankSignCanvas.getContext('2d');
+ bankSignCtx.fillStyle='#082638';
+ bankSignCtx.fillRect(0,0,512,128);
+ bankSignCtx.fillStyle='#ffffff';
+ bankSignCtx.font='bold 64px Arial';
+ bankSignCtx.textAlign='center';
+ bankSignCtx.textBaseline='middle';
+ bankSignCtx.fillText('DEMİR BANK',256,66);
+ const bankSignTexture=new THREE.CanvasTexture(bankSignCanvas);
 
- const bankFront=new THREE.Mesh(
-  new THREE.BoxGeometry(18,7,.35),
-  new THREE.MeshStandardMaterial({color:0x6ec7dc,metalness:.35,roughness:.2})
- );
- bankFront.position.set(bankX,5.1,bankZ-7.18);
- scene.add(bankFront);
+ function createBankBranch(bankX,bankZ){
+  const bank=new THREE.Group();
+  const body=new THREE.Mesh(
+   new THREE.BoxGeometry(16,9,12),
+   new THREE.MeshStandardMaterial({color:0x18364b,roughness:.55})
+  );
+  body.position.y=4.5; bank.add(body);
 
- const bankRoof=new THREE.Mesh(
-  new THREE.BoxGeometry(22,1,16),
-  new THREE.MeshStandardMaterial({color:0x102535})
- );
- bankRoof.position.set(bankX,12.5,bankZ);
- scene.add(bankRoof);
+  const glassFront=new THREE.Mesh(
+   new THREE.BoxGeometry(14,5.5,.25),
+   new THREE.MeshStandardMaterial({color:0x55bad2,metalness:.25,roughness:.2})
+  );
+  glassFront.position.set(0,4.1,-6.13); bank.add(glassFront);
 
- const bankDoor=new THREE.Mesh(
-  new THREE.BoxGeometry(3,5,.5),
-  new THREE.MeshStandardMaterial({color:0x14202a,metalness:.5,roughness:.2})
- );
- bankDoor.position.set(bankX,2.5,bankZ-7.4);
- scene.add(bankDoor);
+  const roof=new THREE.Mesh(
+   new THREE.BoxGeometry(18,.8,14),
+   new THREE.MeshStandardMaterial({color:0x102535})
+  );
+  roof.position.y=9.4; bank.add(roof);
 
- // Banka tabelası için yazılı doku
- const signCanvas=document.createElement('canvas');
- signCanvas.width=512; signCanvas.height=128;
- const signCtx=signCanvas.getContext('2d');
- signCtx.fillStyle='#082638'; signCtx.fillRect(0,0,512,128);
- signCtx.fillStyle='#ffffff'; signCtx.font='bold 64px Arial';
- signCtx.textAlign='center'; signCtx.textBaseline='middle';
- signCtx.fillText('DEMİR BANK',256,66);
- const signTexture=new THREE.CanvasTexture(signCanvas);
- const sign=new THREE.Mesh(
-  new THREE.PlaneGeometry(15,3.5),
-  new THREE.MeshBasicMaterial({map:signTexture})
- );
- sign.position.set(bankX,10.5,bankZ-7.45);
- scene.add(sign);
+  const door=new THREE.Mesh(
+   new THREE.BoxGeometry(2.4,4,.35),
+   new THREE.MeshStandardMaterial({color:0x14202a,metalness:.4,roughness:.25})
+  );
+  door.position.set(0,2,-6.3); bank.add(door);
 
- // Bankanın önündeki belirgin ATM makinesi
- const atm=new THREE.Group();
- const atmBody=new THREE.Mesh(
-  new THREE.BoxGeometry(2.2,3.2,1.2),
-  new THREE.MeshStandardMaterial({color:0x202a33,metalness:.45,roughness:.35})
- );
- atmBody.position.y=1.6; atm.add(atmBody);
- const atmScreen=new THREE.Mesh(
-  new THREE.BoxGeometry(1.25,.8,.08),
-  new THREE.MeshStandardMaterial({color:0x28bde8,emissive:0x087da5,emissiveIntensity:1.2})
- );
- atmScreen.position.set(0,2.25,.65); atm.add(atmScreen);
- const atmSlot=new THREE.Mesh(
-  new THREE.BoxGeometry(.8,.12,.08),
-  new THREE.MeshStandardMaterial({color:0x050505})
- );
- atmSlot.position.set(0,1.45,.65); atm.add(atmSlot);
- atm.position.set(bankX,0,bankZ-10);
- scene.add(atm);
+  const sign=new THREE.Mesh(
+   new THREE.PlaneGeometry(13,2.5),
+   new THREE.MeshBasicMaterial({map:bankSignTexture})
+  );
+  sign.position.set(0,7.5,-6.3); bank.add(sign);
 
- // ATM'nin yanında uzaktan fark edilen mavi ışıklı işaret
- const atmMarker=new THREE.Mesh(
-  new THREE.CylinderGeometry(2.4,2.4,.18,24),
-  new THREE.MeshBasicMaterial({color:0x20c9ff})
- );
- atmMarker.rotation.x=Math.PI/2;
- atmMarker.position.set(bankX,3.8,bankZ-10.8);
- scene.add(atmMarker);
+  const atm=new THREE.Group();
+  const atmBody=new THREE.Mesh(
+   new THREE.BoxGeometry(1.8,2.8,1),
+   new THREE.MeshStandardMaterial({color:0x202a33,metalness:.45,roughness:.35})
+  );
+  atmBody.position.y=1.4; atm.add(atmBody);
+  const screen=new THREE.Mesh(
+   new THREE.BoxGeometry(1.1,.7,.08),
+   new THREE.MeshStandardMaterial({color:0x28bde8,emissive:0x087da5,emissiveIntensity:1.2})
+  );
+  screen.position.set(0,2,.54); atm.add(screen);
+  const slot=new THREE.Mesh(
+   new THREE.BoxGeometry(.7,.1,.08),
+   new THREE.MeshStandardMaterial({color:0x050505})
+  );
+  slot.position.set(0,1.25,.54); atm.add(slot);
+  atm.position.set(0,0,-9); bank.add(atm);
+
+  const marker=new THREE.Mesh(
+   new THREE.CylinderGeometry(1.5,1.5,.14,20),
+   new THREE.MeshBasicMaterial({color:0x20c9ff})
+  );
+  marker.rotation.x=Math.PI/2;
+  marker.position.set(0,3.2,-9.7); bank.add(marker);
+
+  bank.position.set(bankX,0,bankZ);
+  scene.add(bank);
+  bankLocations.push({x:bankX,z:bankZ-9});
+ }
+
+ // Mahalle merkezlerine dağıtılmış çok sayıda şube: oyuncu şehri gezerken
+ // yakınında bir DEMİR BANK ve ATM bulabilsin.
+ const branchSpots=[
+  [-350,-350],[-150,-350],[50,-350],[250,-350],
+  [-350,-150],[-150,-150],[50,-150],[250,-150],
+  [-350,50],[-150,50],[50,50],[250,50],
+  [-350,250],[-150,250],[50,250],[250,250]
+ ];
+ for(const [bx,bz] of branchSpots){
+  createBankBranch(bx,bz);
+ }
+
 }
 
 function addPlayer(player){
