@@ -159,6 +159,24 @@ button {
 }
 #startButton { width:100%; margin-top:14px; font-weight:bold; background:#16833b; }
 #garageHint { color:#bbb; font-size:13px; }
+#bankButton { background:#126b83; }
+#bankPanel {
+ display:none; position:fixed; inset:0; z-index:50; padding:16px;
+ background:#000b; align-items:center; justify-content:center; overflow:auto;
+}
+.bank-card {
+ width:min(460px,100%); padding:22px; border-radius:18px;
+ background:linear-gradient(145deg,#172b3b,#101820); border:1px solid #3d7184;
+ box-shadow:0 15px 50px #000b; text-align:center;
+}
+.bank-card h2 { color:#72d8ef; margin-top:0; }
+.bank-balance { font-size:30px; font-weight:bold; color:#79e0a0; margin:8px; }
+.bank-actions { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:14px 0; }
+.bank-actions button { font-size:15px; background:#176b83; }
+.bank-note { color:#c7d2d8; font-size:12px; line-height:1.5; }
+#bankStatus { min-height:22px; color:#ffe08a; }
+#closeBank { background:#555; width:100%; }
+#bankButton { background:#126b83; }
 
 </style>
 </head>
@@ -189,10 +207,10 @@ button {
 
  <div id="hud">
   <b>🏎️ DEMİR ARAÇ ONLINE</b>
-  <div id="fuel"> Yakıt: 100</div>
+  <div id="fuel">⛽ Yakıt: 100</div>
   <div id="money">💰 Para: 1000 TL</div>
   <div id="players">Oyuncular: 0</div>
-  <div id="nitroText"> Nitro: 100</div>
+  <div id="nitroText">🚀 Nitro: 100</div>
   <div id="trafficFine"></div>
  </div>
 
@@ -225,13 +243,13 @@ button {
  <canvas id="scene"></canvas>
 
  <div id="controls">
-  <button onclick="refuel()"> BENZİN AL</button>
+  <button onclick="refuel()">⛽ BENZİN AL</button>
   <button id="nitro"
    onpointerdown="pressKey('nitro',true)"
    onpointerup="pressKey('nitro',false)"
    onpointerleave="pressKey('nitro',false)"
-   onpointercancel="pressKey('nitro',false)"> NİTRO</button>
-  <button id="rotate" onclick="rotateScreen()">TELEFON İÇİN EKRANI DÖNDÜR</button>
+   onpointercancel="pressKey('nitro',false)">🚀 NİTRO</button>
+  <button id="rotate" onclick="rotateScreen()">📱 EKRANI DÖNDÜR</button>
  </div>
 
 </div>
@@ -247,6 +265,7 @@ const socket = io();
 let scene, camera, renderer, myCar=null;
 let fuel=100;
 let money=1000;
+let bankMoney=0;
 let nitro=100;
 
 let previousTime=0;
@@ -287,8 +306,43 @@ function updateHUD(){
  "💰 Para: "+money+" TL";
 
  document.getElementById("nitroText").textContent=
- " Nitro: "+Math.floor(nitro);
+ "🚀 Nitro: "+Math.floor(nitro);
 }
+
+function updateBankUI(){
+ const wallet=document.getElementById("walletBalance");
+ const bank=document.getElementById("bankBalance");
+ if(wallet)wallet.textContent=money.toLocaleString("tr-TR")+" oyun TL";
+ if(bank)bank.textContent=bankMoney.toLocaleString("tr-TR")+" oyun TL";
+}
+
+window.openBank=function(){
+ updateBankUI();
+ document.getElementById("bankStatus").textContent="";
+ document.getElementById("bankPanel").style.display="flex";
+};
+window.closeBank=function(){
+ document.getElementById("bankPanel").style.display="none";
+};
+window.depositMoney=function(amount){
+ if(money<amount){document.getElementById("bankStatus").textContent="Cüzdanında yeterli oyun paran yok.";return;}
+ money-=amount; bankMoney+=amount; updateHUD(); updateBankUI();
+ document.getElementById("bankStatus").textContent=amount+" oyun TL bankaya yatırıldı.";
+};
+window.withdrawMoney=function(amount){
+ if(bankMoney<amount){document.getElementById("bankStatus").textContent="Bankada yeterli oyun paran yok.";return;}
+ bankMoney-=amount; money+=amount; updateHUD(); updateBankUI();
+ document.getElementById("bankStatus").textContent=amount+" oyun TL cüzdanına aktarıldı.";
+};
+window.tryOpenATM=function(){
+ if(!myCar){openBank();return;}
+ // ATM bankası, başlangıç noktasına yakın şehir merkezindedir.
+ if(Math.hypot(myCar.position.x-20,myCar.position.z-30)>45){
+  alert("ATM'yi kullanmak için şehir merkezindeki DEMİR BANK binasına git.");
+  return;
+ }
+ openBank();
+};
 
 function makeCar(color){
  const car=new THREE.Group();
