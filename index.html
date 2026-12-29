@@ -4,7 +4,7 @@ window.startGame=function(){
  document.getElementById("garage").style.display="none";
  document.getElementById("game").style.display="block";
 
- setup();
+ setupScene();
  update();
 
  socket.emit("joinGame",{},result=>{
