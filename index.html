@@ -1,255 +1,261 @@
-
 <!DOCTYPE html>
 <html lang="tr">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <title>DEMİR ARAÇ ONLINE</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#151515;color:white;font-family:Arial;text-align:center}
-button{border:0;border-radius:9px;background:#bd2020;color:white;padding:12px;font-size:16px;cursor:pointer}
-#garage{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#171717;z-index:5;padding:15px}
-.panel{width:min(450px,100%);background:#292929;border:1px solid #555;border-radius:18px;padding:22px}
-h1{color:#ff4545}
-#playerName{display:block;width:100%;height:52px;padding:12px;background:white;color:black;border:2px solid #16833b;border-radius:10px;font-size:18px;text-align:center;pointer-events:auto;user-select:text}
-.colors{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin:15px}
-.colors button{width:42px;height:42px;padding:0;border:2px solid white;border-radius:50%}
-#start{width:100%;background:#16833b;margin-top:12px}
-#game{display:none}
-#scene{width:100%;height:100vh;display:block;touch-action:none}
-#hud{position:fixed;top:8px;left:8px;background:#111d;padding:10px;border-radius:10px;text-align:left;z-index:2;line-height:1.7}
-#controls{position:fixed;bottom:12px;left:0;width:100%;display:flex;justify-content:center;gap:6px;flex-wrap:wrap;z-index:3}
-#controls button{font-size:14px}
-#mission{position:fixed;bottom:90px;left:8px;background:#111e;padding:10px;border-radius:8px;z-index:2}
-#bank{display:none;position:fixed;inset:0;background:#000d;z-index:10;align-items:center;justify-content:center;padding:15px}
-.bankcard{background:#183044;padding:22px;border-radius:15px;width:min(400px,100%)}
-#bank button{margin:4px}
+body{margin:0;background:#151515;color:white;font-family:Arial;text-align:center;overflow:hidden}
+#game{display:none;width:100%;height:100vh}
+#scene{width:100%;height:100%;display:block;touch-action:none}
+#hud{position:fixed;top:8px;left:8px;z-index:5;background:#111d;padding:12px;border-radius:10px;text-align:left;line-height:1.8}
+#arrows{position:fixed;top:10px;right:10px;z-index:10;display:grid;grid-template-columns:58px 58px 58px;grid-template-rows:52px 52px;gap:4px}
+button{border:0;border-radius:9px;background:#bd2020;color:white;padding:12px;font-size:17px;cursor:pointer;touch-action:none}
+#arrows button{width:58px;height:52px;padding:0}
+.up{grid-column:2;grid-row:1}.left{grid-column:1;grid-row:2}.down{grid-column:2;grid-row:2}.right{grid-column:3;grid-row:2}
+#controls{position:fixed;bottom:10px;left:50%;transform:translateX(-50%);z-index:10;display:flex;gap:6px;flex-wrap:wrap;justify-content:center;width:96%}
+#nitro{background:#075bd8}
+#bankMenu{display:none;position:fixed;z-index:30;left:50%;top:50%;transform:translate(-50%,-50%);width:min(350px,92%);background:#20252e;border:2px solid #d6a52b;border-radius:18px;padding:20px;box-shadow:0 0 30px #000}
+#bankMenu input{width:100%;padding:13px;margin:12px 0;border-radius:8px;border:0;font-size:18px}
+#bankMenu button{width:100%;margin:5px 0}
+#closeBank{background:#555}
+#bankInfo{background:#111;padding:12px;border-radius:8px;line-height:2}
+#notice{color:#ffcf55;min-height:24px}
 </style>
 </head>
 <body>
-
-<div id="garage">
-<div class="panel">
-<h1>🏎️ DEMİR ARAÇ ONLINE</h1>
-<h2>🚘 ARAÇ GARAJI</h2>
-<input id="playerName" maxlength="24" placeholder="Oyuncu adını yaz" autocomplete="nickname">
-<p>Arabanın rengini seç:</p>
-<div class="colors">
-<button style="background:#2277ff" onclick="chooseColor('#2277ff')"></button>
-<button style="background:#e53935" onclick="chooseColor('#e53935')"></button>
-<button style="background:#22a447" onclick="chooseColor('#22a447')"></button>
-<button style="background:#f5c400" onclick="chooseColor('#f5c400')"></button>
-<button style="background:white" onclick="chooseColor('#eeeeee')"></button>
-<button style="background:#9b59b6" onclick="chooseColor('#9b59b6')"></button>
-</div>
-<button onclick="openBank()">🏦 DEMİR BANK</button>
-<button id="start" onclick="startGame()">▶ OYUNA BAŞLA</button>
-</div>
-</div>
-
 <div id="game">
-<div id="hud">
-<b>🏎️ DEMİR ARAÇ ONLINE</b>
-<div id="nameHud"></div>
-<div id="players">Oyuncular: 0</div>
-<div id="money">💰 Para: 1000 TL</div>
-<div id="fuel">⛽ Yakıt: 100</div>
-</div>
-<canvas id="scene"></canvas>
-<div id="mission">🎯 5 KM GÖREV<br><span id="distance">0 / 5000 metre</span></div>
-<div id="controls">
-<button onpointerdown="press('forward',true)" onpointerup="press('forward',false)" onpointerleave="press('forward',false)">▲ GAZ</button>
-<button onpointerdown="press('left',true)" onpointerup="press('left',false)" onpointerleave="press('left',false)">◀</button>
-<button onpointerdown="press('back',true)" onpointerup="press('back',false)" onpointerleave="press('back',false)">▼</button>
-<button onpointerdown="press('right',true)" onpointerup="press('right',false)" onpointerleave="press('right',false)">▶</button>
-<button onclick="refuel()">⛽ BENZİN</button>
-<button onclick="openBank()">🏧 BANKA</button>
-</div>
+  <div id="hud">
+    <b>🏎️ DEMİR ARAÇ ONLINE</b>
+    <div id="fuel">⛽ Yakıt: 100</div>
+    <div id="cash">💵 Nakit: 1000 TL</div>
+    <div id="bankBalance">🏦 Banka: 0 TL</div>
+    <div id="players">Oyuncular: 0</div>
+    <div id="nitroText">🚀 Nitro: 100</div>
+    <div id="notice"></div>
+  </div>
+  <div id="arrows">
+    <button class="up" onpointerdown="pressKey('forward',true)" onpointerup="pressKey('forward',false)" onpointerleave="pressKey('forward',false)" onpointercancel="pressKey('forward',false)">▲</button>
+    <button class="left" onpointerdown="pressKey('left',true)" onpointerup="pressKey('left',false)" onpointerleave="pressKey('left',false)" onpointercancel="pressKey('left',false)">◀</button>
+    <button class="down" onpointerdown="pressKey('back',true)" onpointerup="pressKey('back',false)" onpointerleave="pressKey('back',false)" onpointercancel="pressKey('back',false)">▼</button>
+    <button class="right" onpointerdown="pressKey('right',true)" onpointerup="pressKey('right',false)" onpointerleave="pressKey('right',false)" onpointercancel="pressKey('right',false)">▶</button>
+  </div>
+  <canvas id="scene"></canvas>
+  <div id="controls">
+    <button onclick="refuel()">⛽ BENZİN AL</button>
+    <button id="nitro" onpointerdown="pressKey('nitro',true)" onpointerup="pressKey('nitro',false)" onpointerleave="pressKey('nitro',false)" onpointercancel="pressKey('nitro',false)">🚀 NİTRO</button>
+    <button onclick="rotateScreen()">📱 DÖNDÜR</button>
+  </div>
 </div>
 
-<div id="bank">
-<div class="bankcard">
-<h2>🏦 DEMİR BANK</h2>
-<p id="wallet"></p>
-<p id="balance"></p>
-<button onclick="deposit(100)">100 yatır</button>
-<button onclick="deposit(500)">500 yatır</button>
-<button onclick="withdraw(100)">100 çek</button>
-<button onclick="withdraw(500)">500 çek</button>
-<p id="bankStatus"></p>
-<p>Bu bankadaki para yalnızca oyun parasıdır.</p>
-<button onclick="closeBank()">KAPAT</button>
-</div>
+<div id="bankMenu">
+  <h2>🏦 DEMİR BANK</h2>
+  <div id="bankInfo">
+    <div id="menuCash">Nakit: 1000 TL</div>
+    <div id="menuBank">Banka: 0 TL</div>
+  </div>
+  <p>İşlem miktarı:</p>
+  <input id="amount" type="number" min="1" max="1000000" placeholder="Örn. 100">
+  <button onclick="bankAction('deposit')">💰 PARA YATIR</button>
+  <button onclick="bankAction('withdraw')">💵 PARA ÇEK</button>
+  <button id="closeBank" onclick="closeBank()">KAPAT</button>
+  <p id="bankMessage"></p>
 </div>
 
 <script src="/socket.io/socket.io.js"></script>
 <script type="module">
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js";
-
 const socket=io();
-let color=localStorage.getItem("carColor")||"#2277ff";
-let money=Number(localStorage.getItem("wallet")||1000);
-let bank=Number(localStorage.getItem("bank")||0);
-let distance=Number(localStorage.getItem("distance")||0);
-let claimed=localStorage.getItem("claimed")==="yes";
-let fuel=100;
-let scene,camera,renderer,myCar;
+let scene,camera,renderer,myCar=null,cash=1000,bank=0,fuel=100,nitro=100;
+let previousTime=0,lastMove=0,bankOpen=false;
 const cars=new Map();
-const keys={forward:false,back:false,left:false,right:false};
-let lastSend=0;
+const stationLocations=[{x:125,z:25},{x:-125,z:-125},{x:325,z:225}];
+const atmLocations=[{x:0,z:0},{x:100,z:100},{x:-100,z:100},{x:100,z:-100},{x:-100,z:-100},{x:200,z:200},{x:-200,z:-200},{x:300,z:200}];
+const keys={forward:false,back:false,left:false,right:false,nitro:false};
+window.pressKey=(key,value)=>keys[key]=value;
 
-window.chooseColor=c=>{color=c;localStorage.setItem("carColor",c)};
-window.press=(k,v)=>{keys[k]=v};
-
-function save(){
- localStorage.setItem("wallet",money);
- localStorage.setItem("bank",bank);
- localStorage.setItem("distance",distance);
+function updateHUD(){
+  document.getElementById("fuel").textContent="⛽ Yakıt: "+Math.floor(fuel);
+  document.getElementById("cash").textContent="💵 Nakit: "+cash+" TL";
+  document.getElementById("bankBalance").textContent="🏦 Banka: "+bank+" TL";
+  document.getElementById("nitroText").textContent="🚀 Nitro: "+Math.floor(nitro);
+  document.getElementById("menuCash").textContent="Nakit: "+cash+" TL";
+  document.getElementById("menuBank").textContent="Banka: "+bank+" TL";
 }
-function update(){
- document.getElementById("money").textContent="💰 Para: "+money+" TL";
- document.getElementById("fuel").textContent="⛽ Yakıt: "+Math.floor(fuel);
- document.getElementById("wallet").textContent="Cüzdan: "+money+" oyun TL";
- document.getElementById("balance").textContent="Banka: "+bank+" oyun TL";
- document.getElementById("distance").textContent=Math.floor(distance)+" / 5000 metre";
+function makeCar(color){
+  const car=new THREE.Group();
+  const body=new THREE.Mesh(new THREE.BoxGeometry(2,.7,4),new THREE.MeshStandardMaterial({color}));
+  body.position.y=.7;car.add(body);
+  const roof=new THREE.Mesh(new THREE.BoxGeometry(1.5,.65,1.8),new THREE.MeshStandardMaterial({color:0x222222}));
+  roof.position.set(0,1.35,-.2);car.add(roof);
+  const wheelMat=new THREE.MeshStandardMaterial({color:0x111111});
+  for(const x of [-1,1])for(const z of [-1.25,1.25]){
+    const wheel=new THREE.Mesh(new THREE.BoxGeometry(.35,.55,.7),wheelMat);
+    wheel.position.set(x,.4,z);car.add(wheel);
+  }
+  return car;
 }
-window.openBank=()=>{update();document.getElementById("bank").style.display="flex"};
-window.closeBank=()=>document.getElementById("bank").style.display="none";
-window.deposit=n=>{
- if(money<n){status("Yeterli paran yok.");return}
- money-=n;bank+=n;save();update();status("Para yatırıldı.");
+function setupScene(){
+  const canvas=document.getElementById("scene");
+  scene=new THREE.Scene();scene.background=new THREE.Color(0x87ceeb);scene.fog=new THREE.Fog(0x87ceeb,180,900);
+  camera=new THREE.PerspectiveCamera(65,canvas.clientWidth/canvas.clientHeight,.1,2500);
+  renderer=new THREE.WebGLRenderer({canvas,antialias:true});
+  renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(canvas.clientWidth,canvas.clientHeight);
+  scene.add(new THREE.HemisphereLight(0xffffff,0x555555,2));
+  const sun=new THREE.DirectionalLight(0xffffff,2);sun.position.set(120,180,80);scene.add(sun);
+  const ground=new THREE.Mesh(new THREE.PlaneGeometry(1800,1800),new THREE.MeshStandardMaterial({color:0x398b35}));
+  ground.rotation.x=-Math.PI/2;scene.add(ground);
+  const roadMat=new THREE.MeshStandardMaterial({color:0x303238});
+  const sidewalkMat=new THREE.MeshStandardMaterial({color:0xb8b8b8});
+  const lineMat=new THREE.MeshStandardMaterial({color:0xffffff});
+  for(let n=-4;n<=4;n++){
+    const p=n*100;
+    const road=new THREE.Mesh(new THREE.PlaneGeometry(18,900),roadMat);road.rotation.x=-Math.PI/2;road.position.set(p,.03,0);scene.add(road);
+    const road2=new THREE.Mesh(new THREE.PlaneGeometry(900,18),roadMat);road2.rotation.x=-Math.PI/2;road2.position.set(0,.03,p);scene.add(road2);
+    for(const side of [-1,1]){
+      const s=new THREE.Mesh(new THREE.PlaneGeometry(3,900),sidewalkMat);s.rotation.x=-Math.PI/2;s.position.set(p+side*10.5,.04,0);scene.add(s);
+      const s2=new THREE.Mesh(new THREE.PlaneGeometry(900,3),sidewalkMat);s2.rotation.x=-Math.PI/2;s2.position.set(0,.04,p+side*10.5);scene.add(s2);
+    }
+    for(let d=-440;d<=440;d+=18){
+      const l=new THREE.Mesh(new THREE.BoxGeometry(.22,.045,8),lineMat);l.position.set(p,.07,d);scene.add(l);
+      const l2=new THREE.Mesh(new THREE.BoxGeometry(8,.045,.22),lineMat);l2.position.set(d,.07,p);scene.add(l2);
+    }
+  }
+  const colors=[0x9aa4b0,0xd7b98e,0x8b9bb0,0xb7b7b7,0xc78f72];
+  for(let x=-350;x<=350;x+=100)for(let z=-350;z<=350;z+=100){
+    if(Math.abs(x)<40&&Math.abs(z)<40)continue;
+    const height=25+(Math.abs(x+z)%35);
+    const building=new THREE.Mesh(new THREE.BoxGeometry(28,height,28),new THREE.MeshStandardMaterial({color:colors[Math.abs(x+z)%colors.length]}));
+    building.position.set(x,height/2,z);scene.add(building);
+  }
+  const bankBuilding=new THREE.Mesh(new THREE.BoxGeometry(30,17,24),new THREE.MeshStandardMaterial({color:0xe3e5e8}));
+  bankBuilding.position.set(0,8.5,0);scene.add(bankBuilding);
+  const bankRoof=new THREE.Mesh(new THREE.BoxGeometry(34,1,28),new THREE.MeshStandardMaterial({color:0x1b345b}));
+  bankRoof.position.set(0,17.5,0);scene.add(bankRoof);
+  const bankSign=new THREE.Mesh(new THREE.BoxGeometry(12,3,.4),new THREE.MeshStandardMaterial({color:0xd6a52b}));
+  bankSign.position.set(0,12.5,12.3);scene.add(bankSign);
+  for(const atm of atmLocations){
+    const machine=new THREE.Mesh(new THREE.BoxGeometry(2,3,1.2),new THREE.MeshStandardMaterial({color:0x164b75}));
+    machine.position.set(atm.x,1.5,atm.z+5);scene.add(machine);
+    const screen=new THREE.Mesh(new THREE.BoxGeometry(1.2,.8,.08),new THREE.MeshStandardMaterial({color:0x42d9ed,emissive:0x164455}));
+    screen.position.set(atm.x,2.1,atm.z+4.36);scene.add(screen);
+  }
+  for(const st of stationLocations){
+    const building=new THREE.Mesh(new THREE.BoxGeometry(15,5,12),new THREE.MeshStandardMaterial({color:0xe52b2b}));
+    building.position.set(st.x,2.5,st.z);scene.add(building);
+    const pump=new THREE.Mesh(new THREE.BoxGeometry(2,2.5,1.5),new THREE.MeshStandardMaterial({color:0xf1f1f1}));
+    pump.position.set(st.x+10,1.25,st.z);scene.add(pump);
+  }
+}
+function addPlayer(player){
+  if(!player||cars.has(player.id))return;
+  const car=makeCar(player.id===socket.id?0x2277ff:0xff3333);
+  car.position.set(player.x,0,player.z);car.rotation.y=player.rotation;scene.add(car);cars.set(player.id,car);updatePlayerList();
+}
+function updatePlayer(player){
+  if(!player)return;let car=cars.get(player.id);
+  if(!car){addPlayer(player);car=cars.get(player.id);}
+  if(car){car.position.set(player.x,0,player.z);car.rotation.y=player.rotation;}
+}
+function updatePlayerList(){document.getElementById("players").textContent="Oyuncular: "+cars.size;}
+function removePlayer(id){const car=cars.get(id);if(car){scene.remove(car);cars.delete(id);}updatePlayerList();}
+function nearATM(){return atmLocations.some(a=>Math.hypot(myCar.position.x-a.x,myCar.position.z-a.z)<18);}
+function checkATM(){
+  if(!myCar||bankOpen)return;
+  document.getElementById("notice").textContent=nearATM()?"🏦 ATM YAKININDA - E tuşuna bas":"";
+}
+window.bankAction=function(type){
+  const amount=Number(document.getElementById("amount").value);
+  const message=document.getElementById("bankMessage");
+  if(!Number.isSafeInteger(amount)||amount<=0){message.textContent="Geçerli bir miktar yaz!";return;}
+  socket.emit("bankAction",{type,amount},result=>{
+    if(!result||!result.ok){message.textContent=result?.message||"İşlem başarısız!";return;}
+    cash=result.cash;bank=result.bank;updateHUD();message.textContent="✅ "+result.message;
+    document.getElementById("amount").value="";
+  });
 };
-window.withdraw=n=>{
- if(bank<n){status("Bankada yeterli para yok.");return}
- bank-=n;money+=n;save();update();status("Para çekildi.");
+function openBank(){
+  if(!myCar||!nearATM())return;
+  bankOpen=true;document.getElementById("bankMenu").style.display="block";
+  document.getElementById("bankMessage").textContent="";updateHUD();
+}
+window.closeBank=function(){bankOpen=false;document.getElementById("bankMenu").style.display="none";};
+window.refuel=function(){
+  if(!myCar)return;
+  const near=stationLocations.some(s=>Math.hypot(myCar.position.x-s.x,myCar.position.z-s.z)<32);
+  if(!near){alert("Benzin istasyonuna yaklaş!");return;}
+  if(cash<100){alert("Yeterli nakit paran yok!");return;}
+  if(fuel>=100){alert("Benzinin dolu!");return;}
+  cash-=100;fuel=Math.min(100,fuel+40);updateHUD();
 };
-function status(t){document.getElementById("bankStatus").textContent=t}
-
-function makeCar(c){
- const g=new THREE.Group();
- const body=new THREE.Mesh(new THREE.BoxGeometry(2,.8,4),new THREE.MeshStandardMaterial({color:c}));
- body.position.y=.8;g.add(body);
- const roof=new THREE.Mesh(new THREE.BoxGeometry(1.5,.7,2),new THREE.MeshStandardMaterial({color:0x222222}));
- roof.position.set(0,1.5,0);g.add(roof);
- return g;
+function drive(delta){
+  if(!myCar||fuel<=0||bankOpen)return;
+  const usingNitro=keys.nitro&&nitro>0&&keys.forward;
+  const speed=usingNitro?.42:.28;
+  if(keys.forward){myCar.position.x-=Math.sin(myCar.rotation.y)*speed*delta;myCar.position.z-=Math.cos(myCar.rotation.y)*speed*delta;fuel=Math.max(0,fuel-.025*delta);}
+  if(keys.back){myCar.position.x+=Math.sin(myCar.rotation.y)*speed*.6*delta;myCar.position.z+=Math.cos(myCar.rotation.y)*speed*.6*delta;fuel=Math.max(0,fuel-.025*delta);}
+  if(keys.left)myCar.rotation.y+=.045*delta;
+  if(keys.right)myCar.rotation.y-=.045*delta;
+  if(usingNitro)nitro=Math.max(0,nitro-.5*delta);
+  if(!keys.nitro&&nitro<100)nitro=Math.min(100,nitro+.08*delta);
+  updateHUD();
+  if(Date.now()-lastMove>50){socket.emit("move",{x:myCar.position.x,z:myCar.position.z,rotation:myCar.rotation.y});lastMove=Date.now();}
 }
-function addPlayer(p){
- if(cars.has(p.id))return;
- const car=makeCar(p.id===socket.id?color:0xff3333);
- car.position.set(p.x,0,p.z);
- scene.add(car);cars.set(p.id,car);
+function animate(time=0){
+  requestAnimationFrame(animate);const delta=Math.min((time-previousTime)/16.67||1,3);previousTime=time;
+  drive(delta);checkATM();
+  if(myCar){
+    const offset=new THREE.Vector3(0,5,10);offset.applyAxisAngle(new THREE.Vector3(0,1,0),myCar.rotation.y);
+    camera.position.lerp(myCar.position.clone().add(offset),.12);
+    camera.lookAt(myCar.position.x,myCar.position.y+1,myCar.position.z);
+  }
+  renderer.render(scene,camera);
 }
-function updatePlayer(p){
- let car=cars.get(p.id);
- if(!car){addPlayer(p);car=cars.get(p.id)}
- car.position.set(p.x,0,p.z);car.rotation.y=p.rotation;
+function resizeGame(){
+  if(!renderer||!camera)return;const canvas=document.getElementById("scene");
+  camera.aspect=canvas.clientWidth/canvas.clientHeight;camera.updateProjectionMatrix();
+  renderer.setSize(canvas.clientWidth,canvas.clientHeight);
 }
-function setup(){
- const canvas=document.getElementById("scene");
- scene=new THREE.Scene();
- scene.background=new THREE.Color(0x87ceeb);
- scene.fog=new THREE.Fog(0x87ceeb,150,800);
- scene.add(new THREE.HemisphereLight(0xffffff,0x555555,2));
- const light=new THREE.DirectionalLight(0xffffff,2);
- light.position.set(100,150,80);scene.add(light);
- const ground=new THREE.Mesh(new THREE.PlaneGeometry(1200,1200),new THREE.MeshStandardMaterial({color:0x398b35}));
- ground.rotation.x=-Math.PI/2;scene.add(ground);
- const roadMat=new THREE.MeshStandardMaterial({color:0x303238});
- for(let n=-4;n<=4;n++){
-  const a=new THREE.Mesh(new THREE.PlaneGeometry(18,1200),roadMat);
-  a.rotation.x=-Math.PI/2;a.position.set(n*100,.03,0);scene.add(a);
-  const b=new THREE.Mesh(new THREE.PlaneGeometry(1200,18),roadMat);
-  b.rotation.x=-Math.PI/2;b.position.set(0,.04,n*100);scene.add(b);
- }
- for(let x=-350;x<=350;x+=100)for(let z=-350;z<=350;z+=100){
-  if(Math.abs(x)<30&&Math.abs(z)<30)continue;
-  const b=new THREE.Mesh(new THREE.BoxGeometry(28,20,28),new THREE.MeshStandardMaterial({color:0x9aa4b0}));
-  b.position.set(x,10,z);scene.add(b);
- }
- camera=new THREE.PerspectiveCamera(65,canvas.clientWidth/canvas.clientHeight,.1,2000);
- renderer=new THREE.WebGLRenderer({canvas,antialias:true});
- renderer.setPixelRatio(Math.min(devicePixelRatio,2));
- renderer.setSize(canvas.clientWidth,canvas.clientHeight);
-}
-function drive(){
- if(!myCar)return;
- const speed=.22;
- const oldX=myCar.position.x,oldZ=myCar.position.z;
- if(keys.forward){myCar.position.x-=Math.sin(myCar.rotation.y)*speed;myCar.position.z-=Math.cos(myCar.rotation.y)*speed;fuel-=.002}
- if(keys.back){myCar.position.x+=Math.sin(myCar.rotation.y)*speed*.6;myCar.position.z+=Math.cos(myCar.rotation.y)*speed*.6}
- if(keys.left)myCar.rotation.y+=.035;
- if(keys.right)myCar.rotation.y-=.035;
- const moved=Math.hypot(myCar.position.x-oldX,myCar.position.z-oldZ);
- distance+=moved*10;
- if(distance>=5000&&!claimed){
-  claimed=true;bank+=10000;
-  localStorage.setItem("claimed","yes");
-  alert("🎉 Görev tamamlandı! Bankana 10.000 oyun TL geldi.");
- }
- save();update();
- if(Date.now()-lastSend>50){
-  socket.emit("move",{x:myCar.position.x,z:myCar.position.z,rotation:myCar.rotation.y});
-  lastSend=Date.now();
- }
-}
-function animate(){
- requestAnimationFrame(animate);
- drive();
- if(myCar){
-  const offset=new THREE.Vector3(0,5,10).applyAxisAngle(new THREE.Vector3(0,1,0),myCar.rotation.y);
-  camera.position.lerp(myCar.position.clone().add(offset),.12);
-  camera.lookAt(myCar.position.x,myCar.position.y+1,myCar.position.z);
- }
- renderer.render(scene,camera);
-}
-window.refuel=()=>{
- if(money<100){alert("Yeterli oyun paran yok.");return}
- if(fuel>=100){alert("Yakıtın dolu.");return}
- money-=100;fuel=Math.min(100,fuel+40);save();update();
+window.rotateScreen=async function(){
+  try{
+    if(!document.fullscreenElement)await document.documentElement.requestFullscreen();
+    if(screen.orientation?.lock)await screen.orientation.lock("landscape");
+  }catch(e){alert("Telefonun otomatik döndürme ayarını kontrol et.");}
+  setTimeout(resizeGame,300);
 };
-window.startGame=()=>{
- const name=document.getElementById("playerName").value.trim();
- if(!name){alert("Lütfen oyuncu adını yaz.");document.getElementById("playerName").focus();return}
- document.getElementById("garage").style.display="none";
- document.getElementById("game").style.display="block";
- document.getElementById("nameHud").textContent="👤 "+name;
- setup();update();
- socket.emit("joinGame",{name},r=>{
-  if(!r?.ok){alert(r?.message||"Bağlantı hatası");return}
-  r.players.forEach(addPlayer);addPlayer(r.player);
-  myCar=cars.get(r.player.id);
-  document.getElementById("players").textContent="Oyuncular: "+cars.size;
-  animate();
- });
-};
-socket.on("playerJoined",p=>{addPlayer(p);document.getElementById("players").textContent="Oyuncular: "+cars.size});
-socket.on("playerMoved",updatePlayer);
-socket.on("playerLeft",id=>{
- if(cars.has(id)){scene.remove(cars.get(id));cars.delete(id)}
- document.getElementById("players").textContent="Oyuncular: "+cars.size;
-});
+function startGame(){
+  document.getElementById("game").style.display="block";setupScene();
+  socket.emit("joinGame",{},result=>{
+    if(!result?.ok){alert("Oyuna bağlanılamadı!");return;}
+    result.players.forEach(addPlayer);addPlayer(result.player);myCar=cars.get(result.player.id);
+    cash=result.player.cash;bank=result.player.bank;updateHUD();animate();
+  });
+}
+socket.on("playerJoined",addPlayer);socket.on("playerMoved",updatePlayer);socket.on("playerLeft",removePlayer);
 window.addEventListener("keydown",e=>{
- if(e.target.tagName==="INPUT")return;
- if(e.key==="ArrowUp"||e.key.toLowerCase()==="w")keys.forward=true;
- if(e.key==="ArrowDown"||e.key.toLowerCase()==="s")keys.back=true;
- if(e.key==="ArrowLeft"||e.key.toLowerCase()==="a")keys.left=true;
- if(e.key==="ArrowRight"||e.key.toLowerCase()==="d")keys.right=true;
+  const k=e.key.toLowerCase();
+  if(["arrowup","arrowdown","arrowleft","arrowright"," "].includes(k))e.preventDefault();
+  if(k==="w"||k==="arrowup")keys.forward=true;
+  if(k==="s"||k==="arrowdown")keys.back=true;
+  if(k==="a"||k==="arrowleft")keys.left=true;
+  if(k==="d"||k==="arrowright")keys.right=true;
+  if(k==="shift")keys.nitro=true;
+  if(k==="e")openBank();
+  if(k==="escape")closeBank();
 });
 window.addEventListener("keyup",e=>{
- if(e.key==="ArrowUp"||e.key.toLowerCase()==="w")keys.forward=false;
- if(e.key==="ArrowDown"||e.key.toLowerCase()==="s")keys.back=false;
- if(e.key==="ArrowLeft"||e.key.toLowerCase()==="a")keys.left=false;
- if(e.key==="ArrowRight"||e.key.toLowerCase()==="d")keys.right=false;
+  const k=e.key.toLowerCase();
+  if(k==="w"||k==="arrowup")keys.forward=false;
+  if(k==="s"||k==="arrowdown")keys.back=false;
+  if(k==="a"||k==="arrowleft")keys.left=false;
+  if(k==="d"||k==="arrowright")keys.right=false;
+  if(k==="shift")keys.nitro=false;
 });
 window.addEventListener("blur",()=>Object.keys(keys).forEach(k=>keys[k]=false));
-window.addEventListener("resize",()=>{
- if(!renderer)return;
- const canvas=document.getElementById("scene");
- camera.aspect=canvas.clientWidth/canvas.clientHeight;
- camera.updateProjectionMatrix();
- renderer.setSize(canvas.clientWidth,canvas.clientHeight);
-});
+window.addEventListener("resize",resizeGame);
+window.addEventListener("orientationchange",()=>setTimeout(resizeGame,300));
+startGame();
 </script>
 </body>
 </html>
