@@ -1,8 +1,7 @@
-
 {
   "name": "demir-arac-online",
   "version": "1.0.0",
-  "description": "DEMİR ARAÇ ONLINE",
+  "description": "Demir Arac Online multiplayer driving game",
   "main": "server.js",
   "scripts": {
     "start": "node server.js"
